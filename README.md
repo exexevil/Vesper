@@ -57,13 +57,13 @@ The workflow at **`.github/workflows/build-apk.yml`** builds and tests Vesper au
 ### What the Workflow Does
 
 1. Checks out the repository and sets up **JDK 21 (Temurin)**.
-2. Configures the Android SDK, accepts licenses, and installs `platform-tools`, `build-tools;37.0.0`, and `platforms;android-37.0`.
-3. Configures **Gradle** with dependency/build caching (`gradle/actions/setup-gradle@v4`).
+2. Configures the Android SDK (`android-actions/setup-android@v4`), accepts licenses, installs `platform-tools`, `build-tools;37.0.0`, and `platforms;android-37.0`, and symlinks `platforms/android-37` to `android-37.0` if needed.
+3. Configures **Gradle** with dependency/build caching (`gradle/actions/setup-gradle@v6`, `basic` cache provider).
 4. Verifies required Gradle Wrapper files (`gradlew`, `gradle-wrapper.jar`, `gradle-wrapper.properties`) and sets `chmod +x gradlew`.
 5. Restores `debug.keystore` from `debug.keystore.base64` (falling back to generating a standard Android debug keystore with alias `androiddebugkey` if missing).
-6. Runs unit and Robolectric tests (`:app:testDebugUnitTest`). On test failure, uploads the HTML/XML test report (`vesper-unit-test-report`) for 7 days.
-7. Builds the Debug APK (`:app:assembleDebug`), verifies manifest metadata (`aapt2 dump badging`), cryptographic signature (`apksigner verify`), file size, and SHA-256 checksum, and uploads **`vesper-debug-apk`** for 30 days.
-8. If release signing secrets are configured, decodes the release keystore safely (never logged), verifies the `upload` alias exists, builds `:app:assembleRelease`, verifies its signature with `apksigner`, uploads **`vesper-release-apk`** for 30 days, and removes the temporary keystore file in an `always()` cleanup step.
+6. Builds the Debug APK (`:app:assembleDebug`), verifies manifest metadata (`aapt2 dump badging`), cryptographic signature (`apksigner verify`), file size, and SHA-256 checksum (pipefail-safe), and uploads **`vesper-debug-apk`** for 30 days.
+7. If release signing secrets are configured, decodes the release keystore safely (never logged), verifies the `upload` alias exists, builds `:app:assembleRelease`, verifies its signature with `apksigner`, uploads **`vesper-release-apk`** for 30 days, and removes the temporary keystore file in an `always()` cleanup step.
+8. Runs unit and Robolectric tests (`:app:testDebugUnitTest`). On test failure, uploads the HTML/XML test report (`vesper-unit-test-report`) for 7 days.
 9. On any failure, uploads available Lint HTML reports (`vesper-lint-report`) for 7 days, and always publishes a build summary table (statuses, file sizes, and SHA-256 checksums) in the workflow run's **Summary** tab.
 
 ### How to Manually Trigger a Build
