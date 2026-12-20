@@ -1,19 +1,44 @@
-*.iml
-.gradle
-.kotlin
+# Build outputs
+build/
+app/build/
+.build-outputs/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Gradle / Kotlin caches
+.gradle/
+.kotlin/
+
+# Local / machine-specific files
+local.properties
 /local.properties
+.DS_Store
+Thumbs.db
+*.log
+hs_err_pid*
+replay_pid*
+
+# IDE files
+*.iml
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+
+# Secrets & private signing credentials (keep debug.keystore.base64 tracked)
 .env
+*.jks
+*.keystore
+my-upload-key.jks
 debug.keystore
+app/google-services.json
+
+# AI Studio preview artifacts
 .android-preview/

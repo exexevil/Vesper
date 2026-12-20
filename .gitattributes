@@ -1,0 +1,14 @@
+# Ensure shell scripts and Gradle wrapper keep LF line endings on all platforms
+* text=auto
+*.sh text eol=lf
+gradlew text eol=lf
+*.properties text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.jar binary
+*.keystore binary
+*.jks binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.ttf binary
