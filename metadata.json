@@ -1,0 +1,6 @@
+{
+  "name": "Vesper",
+  "description": "Calm, dark, glass-inspired offline local music player powered by Media3 and Room.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

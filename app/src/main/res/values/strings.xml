@@ -1,0 +1,98 @@
+<resources>
+    <string name="app_name">Vesper</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_songs">Songs</string>
+    <string name="nav_albums">Albums</string>
+    <string name="nav_artists">Artists</string>
+    <string name="nav_folders">Folders</string>
+    <string name="nav_playlists">Playlists</string>
+    <string name="nav_favorites">Favorites</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="unknown_title">Unknown title</string>
+    <string name="unknown_artist">Unknown artist</string>
+    <string name="unknown_album">Unknown album</string>
+    <string name="see_all">See all</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="create">Create</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="clear">Clear</string>
+    <string name="close">Close</string>
+    <string name="confirm">Confirm</string>
+    <string name="back">Back</string>
+    <string name="more_options">More options</string>
+    <string name="rescan">Rescan</string>
+    <string name="grant_access">Grant audio access</string>
+    <string name="open_settings">Open app settings</string>
+
+    <!-- Permissions & Empty States -->
+    <string name="permission_title">Access your local music</string>
+    <string name="permission_body">Vesper reads audio files stored on this device to build your library and play them offline. Nothing is ever uploaded or sent over the network.</string>
+    <string name="permission_denied_note">Audio permission is currently off. You can grant access anytime or enable it in Android app settings.</string>
+    <string name="empty_library_title">No audio found</string>
+    <string name="empty_library_body">No supported audio files matched your current filters. Try rescanning or reviewing your excluded folders.</string>
+    <string name="empty_queue_title">Your queue is empty</string>
+    <string name="empty_queue_body">Tap any song in your library to start listening.</string>
+    <string name="empty_playlist_title">No tracks yet</string>
+    <string name="empty_playlist_body">Add songs from your library or save your current queue here.</string>
+    <string name="empty_favorites_title">No favorites yet</string>
+    <string name="empty_favorites_body">Tap the heart on any song to keep it close.</string>
+    <string name="empty_search_title">No matches found</string>
+    <string name="empty_search_body">Try another title, artist, album, folder, or playlist name.</string>
+    <string name="scan_scanning">Scanning device audio…</string>
+    <string name="scan_updating">Updating library…</string>
+
+    <!-- Playback Controls -->
+    <string name="cd_artwork">Album artwork</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_next">Next track</string>
+    <string name="cd_previous">Previous track</string>
+    <string name="cd_shuffle">Toggle shuffle</string>
+    <string name="cd_repeat">Cycle repeat mode</string>
+    <string name="cd_favorite">Toggle favorite</string>
+    <string name="cd_queue">Open queue</string>
+    <string name="cd_stop_playback">Stop and clear session</string>
+    <string name="speed_pitch_note">Playback speed adjusts pitch with standard Android decoding.</string>
+    <string name="playback_file_missing">This audio file is no longer available.</string>
+    <string name="playback_error_generic">Unable to play this audio file.</string>
+    <string name="notification_channel_name">Playback</string>
+    <string name="notification_channel_desc">Controls for active local music playback</string>
+    <string name="action_stop">Stop</string>
+
+    <!-- Home Sections -->
+    <string name="section_continue_listening">Continue listening</string>
+    <string name="section_recently_played">Recently played</string>
+    <string name="section_recently_added">Recently added</string>
+    <string name="section_most_played">Most played</string>
+    <string name="section_favorites">Favorites</string>
+    <string name="section_playlists">Playlists</string>
+    <string name="section_albums">Albums</string>
+    <string name="section_artists">Artists</string>
+    <string name="section_folders">Folders</string>
+
+    <!-- Search -->
+    <string name="search_hint">Search songs, albums, artists, folders…</string>
+    <string name="recent_searches">Recent searches</string>
+
+    <!-- Actions -->
+    <string name="play_all">Play all</string>
+    <string name="shuffle_all">Shuffle</string>
+    <string name="play_next">Play next</string>
+    <string name="add_to_queue">Add to queue</string>
+    <string name="add_to_playlist">Add to playlist</string>
+    <string name="save_as_playlist">Save as playlist</string>
+    <string name="go_to_album">Go to album</string>
+    <string name="go_to_artist">Go to artist</string>
+    <string name="hide_track">Hide track</string>
+    <string name="track_details">Details</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sort_and_filter">Sort &amp; filter</string>
+    <string name="supported_audio_note">Audio formats (MP3, FLAC, WAV, AAC/M4A, OGG, OPUS, ALAC) are supported when your device can decode them.</string>
+</resources>
