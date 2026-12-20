@@ -28,9 +28,9 @@ concurrency:
 
 jobs:
   build-apk:
-    name: Test & Build APK
+    name: Test, Build & Verify APK
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -38,16 +38,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up JDK 21
+      - name: Set up JDK 21 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
+      - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v3
 
-      - name: Accept SDK licenses and install required Android SDK packages
+      - name: Accept Android SDK licenses and install required SDK packages
         shell: bash
         run: |
           set -euo pipefail
@@ -56,37 +56,69 @@ jobs:
             echo "::error::ANDROID_HOME / ANDROID_SDK_ROOT is not configured."
             exit 1
           fi
-          yes | sdkmanager --licenses > /dev/null || true
+          echo "Using Android SDK at: ${SDK_ROOT}"
 
-          # Prefer exact SDK 37.0 matching app/build.gradle.kts compileSdk/targetSdk
-          sdkmanager --install "platform-tools" "build-tools;37.0.0" "platforms;android-37.0" || {
-            echo "::warning::platforms;android-37.0 not found directly; searching SDK catalog..."
-            ALT_PLATFORM="$(sdkmanager --list 2>/dev/null | awk '/platforms;android-37/{print $1; exit}' || true)"
-            if [ -n "$ALT_PLATFORM" ]; then
-              echo "Installing detected platform: ${ALT_PLATFORM}"
-              sdkmanager --install "platform-tools" "build-tools;37.0.0" "${ALT_PLATFORM}"
-            else
-              echo "::warning::API 37 platform not yet listed in sdkmanager catalog; allowing Gradle to inspect SDK."
+          # Accept licenses safely (ignore SIGPIPE from 'yes' when sdkmanager exits early)
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          set -o pipefail
+
+          # Use positional package args (compatible across all cmdline-tools versions)
+          sdkmanager "platform-tools" || true
+
+          install_if_available() {
+            local pkg="$1"
+            local channel="${2:-0}"
+            if sdkmanager --channel="$channel" "$pkg"; then
+              return 0
             fi
+            return 1
           }
 
+          # Install Build Tools 37.0.0 (fallback to latest 37.x across stable/beta/dev channels)
+          if [ ! -d "${SDK_ROOT}/build-tools/37.0.0" ]; then
+            if ! install_if_available "build-tools;37.0.0" 0 && ! install_if_available "build-tools;37.0.0" 1; then
+              ALT_BT="$(sdkmanager --list --channel=1 2>/dev/null | awk '/build-tools;37/{print $1}' | sort -V | tail -n 1 || true)"
+              if [ -n "$ALT_BT" ]; then
+                echo "Installing detected build-tools: ${ALT_BT}"
+                sdkmanager --channel=1 "$ALT_BT" || true
+              fi
+            fi
+          fi
+
+          # Install Platform 37.0 matching compileSdk { version = release(37) { minorApiLevel = 0 } }
+          if [ ! -d "${SDK_ROOT}/platforms/android-37.0" ] && [ ! -d "${SDK_ROOT}/platforms/android-37" ]; then
+            if ! install_if_available "platforms;android-37.0" 0 \
+              && ! install_if_available "platforms;android-37" 0 \
+              && ! install_if_available "platforms;android-37.0" 1 \
+              && ! install_if_available "platforms;android-37" 1; then
+              ALT_PLAT="$(sdkmanager --list --channel=2 2>/dev/null | awk '/platforms;android-37/{print $1}' | sort -V | tail -n 1 || true)"
+              if [ -n "$ALT_PLAT" ]; then
+                echo "Installing detected platform: ${ALT_PLAT}"
+                sdkmanager --channel=2 "$ALT_PLAT" || true
+              else
+                echo "::warning::API 37 platform was not returned by sdkmanager catalog; allowing Gradle SDK check to report exact details."
+              fi
+            fi
+          fi
+
           echo "Installed platforms:"
-          ls -1 "${SDK_ROOT}/platforms" || true
+          ls -1 "${SDK_ROOT}/platforms" 2>/dev/null || echo "(none)"
           echo "Installed build-tools:"
-          ls -1 "${SDK_ROOT}/build-tools" || true
+          ls -1 "${SDK_ROOT}/build-tools" 2>/dev/null || echo "(none)"
 
       - name: Set up Gradle and dependency cache
         uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
-      - name: Verify Gradle Wrapper and set executable permission
+      - name: Verify Gradle Wrapper and make executable
         shell: bash
         run: |
           set -euo pipefail
-          for f in gradlew gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties; do
+          for f in gradlew gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties settings.gradle.kts build.gradle.kts app/build.gradle.kts; do
             if [ ! -f "$f" ]; then
-              echo "::error::Required Gradle Wrapper file missing: $f"
+              echo "::error::Required build file missing: $f"
               exit 1
             fi
           done
@@ -97,28 +129,38 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          generate_debug_keystore() {
+            rm -f debug.keystore
+            keytool -genkeypair -noprompt \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          }
+
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ] && [ -s debug.keystore.base64 ]; then
               echo "Restoring debug.keystore from debug.keystore.base64..."
-              tr -d '[:space:]' < debug.keystore.base64 | base64 --decode > debug.keystore
+              if ! tr -d '[:space:]' < debug.keystore.base64 | base64 --decode > debug.keystore; then
+                echo "::warning::Failed to decode debug.keystore.base64; generating a fresh debug keystore."
+                generate_debug_keystore
+              fi
             else
-              echo "debug.keystore.base64 not found; generating a standard debug keystore..."
-              keytool -genkeypair -noprompt \
-                -keystore debug.keystore \
-                -storepass android \
-                -alias androiddebugkey \
-                -keypass android \
-                -keyalg RSA \
-                -keysize 2048 \
-                -validity 10000 \
-                -dname "CN=Android Debug,O=Android,C=US"
+              echo "debug.keystore.base64 not found; generating a fresh debug keystore..."
+              generate_debug_keystore
             fi
           fi
-          if [ ! -s debug.keystore ]; then
-            echo "::error::debug.keystore is missing or empty after restoration."
-            exit 1
+
+          if [ ! -s debug.keystore ] || ! keytool -list -keystore debug.keystore -storepass android > /dev/null 2>&1; then
+            echo "::warning::Existing debug.keystore is invalid; regenerating a fresh debug keystore."
+            generate_debug_keystore
           fi
-          keytool -list -keystore debug.keystore -storepass android > /dev/null
+
+          keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey > /dev/null
           echo "Debug keystore verified."
 
       - name: Run unit and Robolectric tests
@@ -140,20 +182,33 @@ jobs:
         id: debug_build
         run: ./gradlew :app:assembleDebug --stacktrace
 
-      - name: Verify Debug APK output
+      - name: Verify Debug APK integrity & signature
         id: debug_info
         shell: bash
         run: |
           set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          BUILD_TOOLS="$(ls -1d "${SDK_ROOT}/build-tools/"* 2>/dev/null | sort -V | tail -n 1 || true)"
           APK_PATH="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' | head -n 1 || true)"
           if [ -z "$APK_PATH" ] || [ ! -s "$APK_PATH" ]; then
             echo "::error::Debug APK was not generated under app/build/outputs/apk/debug/."
             exit 1
           fi
+
+          if [ -n "$BUILD_TOOLS" ] && [ -x "${BUILD_TOOLS}/aapt2" ]; then
+            echo "=== aapt2 manifest check ==="
+            "${BUILD_TOOLS}/aapt2" dump badging "$APK_PATH" | head -n 15
+          fi
+
+          if [ -n "$BUILD_TOOLS" ] && [ -x "${BUILD_TOOLS}/apksigner" ]; then
+            echo "=== apksigner verification ==="
+            "${BUILD_TOOLS}/apksigner" verify --verbose "$APK_PATH" | head -n 15
+          fi
+
           SIZE_BYTES="$(stat -c%s "$APK_PATH")"
           SIZE_MB="$(awk -v b="$SIZE_BYTES" 'BEGIN { printf "%.2f MB", b / 1048576 }')"
           SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
-          echo "Debug APK: ${APK_PATH} (${SIZE_MB})"
+          echo "Verified Debug APK: ${APK_PATH} (${SIZE_MB}) SHA-256: ${SHA256}"
           echo "apk_name=$(basename "$APK_PATH")" >> "$GITHUB_OUTPUT"
           echo "apk_size=${SIZE_MB}" >> "$GITHUB_OUTPUT"
           echo "apk_sha256=${SHA256}" >> "$GITHUB_OUTPUT"
@@ -177,20 +232,18 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$WANT_RELEASE" != "true" ]; then
-            echo "Release build skipped by manual workflow input."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "reason=Skipped via workflow_dispatch input" >> "$GITHUB_OUTPUT"
           elif [ "$HAS_KEYSTORE" = "true" ] && [ "$HAS_STORE_PASS" = "true" ] && [ "$HAS_KEY_PASS" = "true" ]; then
-            echo "All release signing secrets are configured."
             echo "enabled=true" >> "$GITHUB_OUTPUT"
-            echo "reason=Secrets configured" >> "$GITHUB_OUTPUT"
+            echo "reason=Release signing secrets configured" >> "$GITHUB_OUTPUT"
           else
-            echo "Release signing secrets not fully configured; skipping optional Release APK (Debug APK already built and uploaded)."
+            echo "Optional release signing secrets not fully configured; skipping Release APK (Debug APK already built and uploaded)."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "reason=Missing one or more secrets (KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD)" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build signed Release APK (optional)
+      - name: Build & verify signed Release APK (optional)
         id: release_build
         if: steps.release_check.outputs.enabled == 'true'
         env:
@@ -210,7 +263,6 @@ jobs:
             exit 1
           fi
 
-          # Validate keystore credentials and required 'upload' alias (matches app/build.gradle.kts) without printing secrets
           if ! keytool -list -keystore "$RELEASE_KEYSTORE" -storepass:env STORE_PASSWORD -alias upload > /dev/null 2>&1; then
             echo "::error::Unable to open release keystore or find key alias 'upload'. Confirm STORE_PASSWORD and ensure your keystore contains an entry with alias 'upload'."
             exit 1
@@ -219,11 +271,18 @@ jobs:
           export KEYSTORE_PATH="$RELEASE_KEYSTORE"
           ./gradlew :app:assembleRelease --stacktrace
 
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          BUILD_TOOLS="$(ls -1d "${SDK_ROOT}/build-tools/"* 2>/dev/null | sort -V | tail -n 1 || true)"
           APK_PATH="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1 || true)"
           if [ -z "$APK_PATH" ] || [ ! -s "$APK_PATH" ]; then
             echo "::error::Release APK was not generated under app/build/outputs/apk/release/."
             exit 1
           fi
+
+          if [ -n "$BUILD_TOOLS" ] && [ -x "${BUILD_TOOLS}/apksigner" ]; then
+            "${BUILD_TOOLS}/apksigner" verify --verbose "$APK_PATH" | head -n 15
+          fi
+
           SIZE_BYTES="$(stat -c%s "$APK_PATH")"
           SIZE_MB="$(awk -v b="$SIZE_BYTES" 'BEGIN { printf "%.2f MB", b / 1048576 }')"
           SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
@@ -240,6 +299,15 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload lint report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vesper-lint-report
+          path: app/build/reports/lint-results-*.html
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Remove temporary signing keystore
         if: always()

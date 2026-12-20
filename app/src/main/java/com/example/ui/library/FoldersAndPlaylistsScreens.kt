@@ -31,8 +31,8 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.PlaylistRemove
-import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -185,7 +185,7 @@ fun PlaylistsScreen(
 
             if (playlists.isEmpty()) {
                 EmptyStatePanel(
-                    icon = Icons.Rounded.QueueMusic,
+                    icon = Icons.AutoMirrored.Rounded.QueueMusic,
                     title = "No custom playlists yet",
                     body = "Tap the + button to build your first playlist.",
                 )
@@ -288,7 +288,7 @@ fun PlaylistDetailScreen(
 
         if (tracks.isEmpty()) {
             EmptyStatePanel(
-                icon = Icons.Rounded.QueueMusic,
+                icon = Icons.AutoMirrored.Rounded.QueueMusic,
                 title = stringResource(R.string.empty_playlist_title),
                 body = stringResource(R.string.empty_playlist_body),
             )

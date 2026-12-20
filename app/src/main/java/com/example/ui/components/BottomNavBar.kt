@@ -26,8 +26,9 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.automirrored.outlined.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.QueueMusic
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Favorite
@@ -35,7 +36,6 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -177,7 +177,7 @@ private fun navIcon(tab: NavTab, selected: Boolean): ImageVector = when (tab) {
     NavTab.HOME -> if (selected) Icons.Rounded.Home else Icons.Outlined.Home
     NavTab.SONGS -> if (selected) Icons.Rounded.LibraryMusic else Icons.Outlined.LibraryMusic
     NavTab.ALBUMS -> if (selected) Icons.Rounded.Album else Icons.Outlined.Album
-    NavTab.PLAYLISTS -> if (selected) Icons.Rounded.QueueMusic else Icons.Outlined.QueueMusic
+    NavTab.PLAYLISTS -> if (selected) Icons.AutoMirrored.Rounded.QueueMusic else Icons.AutoMirrored.Outlined.QueueMusic
     NavTab.SEARCH -> if (selected) Icons.Rounded.Search else Icons.Outlined.Search
     NavTab.ARTISTS -> if (selected) Icons.Rounded.Person else Icons.Outlined.Person
     NavTab.FOLDERS -> if (selected) Icons.Rounded.Folder else Icons.Outlined.Folder

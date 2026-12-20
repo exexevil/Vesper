@@ -80,11 +80,10 @@ fun VesperAppTheme(
     val reduceMotion = settings.reduceAnimations || systemAnimatorScale == 0f
     val ambientEnabled = !settings.disableAmbientEffects && settings.playerAmbientTint
 
-    val useDynamicAccent = (settings.accentPreset == AccentPreset.FROM_ARTWORK && dynamicPalette != null) ||
-        (settings.dynamicArtworkColors && dynamicPalette != null && settings.accentPreset == AccentPreset.FROM_ARTWORK)
+    val useDynamicAccent = settings.accentPreset == AccentPreset.FROM_ARTWORK && dynamicPalette != null
 
     val accentColor = remember(settings.accentPreset, dynamicPalette, useDynamicAccent) {
-        if (useDynamicAccent && dynamicPalette != null) {
+        if (useDynamicAccent) {
             Color(dynamicPalette.primaryArgb)
         } else {
             Color(settings.accentPreset.argb)
