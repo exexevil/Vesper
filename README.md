@@ -20,6 +20,7 @@ No accounts, no streaming, no ads, no analytics, and **no `INTERNET` permission*
 - **compileSdk / targetSdk:** `37`
 - **Build command:** `./gradlew :app:assembleDebug`
 - **Unit tests:** `./gradlew :app:testDebugUnitTest`
+- **GitHub Actions:** Pushing to `main` or `master` (or running the workflow manually from the **Actions** tab) automatically runs unit tests, restores `debug.keystore` from `debug.keystore.base64`, builds `app-debug.apk`, and uploads it as the `vesper-debug-apk` artifact. To also build a signed release APK, add `KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` to your repository Secrets.
 
 ## Permissions
 
